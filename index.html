@@ -6,7 +6,6 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="우리집 일본어">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -117,6 +116,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-of
 <p class="hint" id="dueHint">배운 단어는 잊을 때쯤 다시 나와요 (1·2·4·7·15·30일 간격)</p></div>
 <div class="card"><h3>이번 주 가족 순위</h3><ol class="board" id="board"><li><span class="nm">불러오는 중…</span></li></ol><p class="hint" id="boardHint">월요일마다 새로 시작해요</p></div>
 <div class="card"><h3>발음 소리</h3><p class="hint" id="vInfo" style="margin:0 0 12px">확인 중…</p><button class="btn alt" id="vTest" style="width:100%">こんにちは 들어 보기</button><p class="hint">소리가 안 나면<br>· 무음 모드를 끄고 볼륨을 올려 주세요<br>· 갤럭시: 설정에서 "텍스트 음성 변환"을 검색 → Google 음성 엔진 → 일본어 음성 데이터 설치<br>· 아이폰: 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성에서 일본어 음성 추가<br>· Brave 브라우저는 소리를 막는 경우가 있어요. 크롬이나 삼성 인터넷으로 열어 주세요</p></div>
+<div class="card" id="moveCard" hidden><h3>새 주소로 기록 옮기기</h3><p class="hint" style="margin:0 0 12px">앱이 새 주소로 이사했어요. 버튼을 한 번 누르면 지금까지의 기록(XP, 배운 단어, 별, 이름표)이 새 주소로 옮겨져요. 이미 옮겼는데 다시 옮기고 싶을 때도 여기서 하면 돼요.</p><button class="btn" data-move style="width:100%">내 기록 옮기기</button><div class="moveOut"></div></div>
+<div class="card" id="impCard" hidden><h3>기록 가져오기</h3><p class="hint" style="margin:0 0 10px">예전 주소에서 "내 기록 옮기기"를 누르면 자동으로 옮겨져요. 코드를 복사해 왔다면 여기에 붙여 넣으세요.</p><textarea id="impCode" rows="3" placeholder="기록 코드 붙여넣기"></textarea><button class="btn" id="impBtn" style="width:100%;margin-top:8px">가져오기</button></div>
 <div class="card"><h3>내 이름표</h3><div class="nick"><input id="nick" maxlength="12" placeholder="예: 아빠, 엄마, 동현"><button class="btn" id="nickSave">저장</button></div><p class="hint">순위표에 이 이름으로 보여요</p></div>
 </aside></div>
 
@@ -191,6 +192,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-of
 .exw{display:flex;gap:12px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 14px;width:100%;text-align:left}.exw .pic.sm{margin:0}
 .exw b{font-family:var(--jp);font-weight:800;font-size:22px}.exw ruby rt{font-size:.45em;color:var(--mute)}.exw small{color:var(--mute);margin-left:auto}
 .btn.wide{width:100%;margin-top:20px}
+.moveOut:empty{display:none}.moveOut{display:grid;gap:8px;margin-top:10px}.moveOut a.btn{display:grid;place-items:center;text-decoration:none}
+.mvb{background:var(--ind);color:#fff;border-radius:20px;padding:16px 18px;margin-bottom:18px;display:grid;gap:8px}.mvb h3{font-size:20px}.mvb p{margin:0;font-size:15px;opacity:.95}.mvb .btn{background:#fff;color:var(--ind);box-shadow:0 4px 0 rgba(0,0,0,.2)}.mvb .hint{color:#fff;opacity:.85}.mvb .btn.alt{border-color:#fff}
+#impCode{width:100%;font:14px/1.4 monospace;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
 .sub2{color:var(--mute);margin:0 0 12px;font-size:15px}
 .seg{display:inline-flex;background:var(--line);border-radius:12px;padding:3px;gap:3px}.seg button{min-height:38px;padding:0 16px;border-radius:9px;font-family:var(--hd);font-size:16px;color:var(--mute)}.seg button.on{background:var(--card);color:var(--red);box-shadow:0 2px 0 rgba(0,0,0,.08)}
 .spkhd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.cnt2{color:var(--mute);font-family:var(--hd)}
@@ -796,7 +800,7 @@ function render(){
   if(document.activeElement!==$('#nick'))$('#nick').value=me.nick||'';
   const nx=nextLesson(),col=collected();
   const kc=KP.map(L=>{const n=L.all.filter(it=>col.has(it.jp)).length;return `<div class="kr" style="--c:${L.c}"><b class="jp">${L.ls[0].g}</b><div class="kt"><strong>${L.name}</strong><span class="kbar"><i style="width:${n/L.all.length*100}%"></i></span><small>${n}/${L.all.length}자 모음</small></div><button class="kb" data-kp="${L.pre}" data-v="chart">글자표</button><button class="kb" data-kp="${L.pre}" data-v="prac">연습</button></div>`}).join('');
-  $('#path').innerHTML=`<section class="card kc"><h3>글자 모으기</h3><p class="hint" style="margin:-6px 0 10px">단어를 배우면 그 단어에 쓰인 글자가 저절로 모여요</p>${kc}</section>`+LV.map(L=>{
+  $('#path').innerHTML=(ON_GH||me.moved?'':`<section class="mvb"><h3>앱이 새 주소로 이사했어요</h3><p>로그인 없이 쓸 수 있는 새 주소로 옮겼어요. 아래 버튼을 한 번 누르면 지금까지의 기록을 그대로 가져가요.</p><button class="btn" data-move>내 기록 옮기기</button><div class="moveOut"></div></section>`)+`<section class="card kc"><h3>글자 모으기</h3><p class="hint" style="margin:-6px 0 10px">단어를 배우면 그 단어에 쓰인 글자가 저절로 모여요</p>${kc}</section>`+LV.map(L=>{
     const n=L.ls.filter(complete).length,ln=learned(L),tot=L.all.length;
     return `<section class="lv" style="--c:${L.c}"><div class="lvh"><b>Lv.${L.n}</b><div class="tt"><h2>${L.name}</h2><span class="jp">${L.jp}</span></div><div class="rt"><span class="pr">레슨 ${n}/${L.ls.length}</span><button class="seenb" data-lv="${L.n}">학습 현황 ${ln}/${tot}개 ›</button></div><div class="lbar"><i style="width:${ln/tot*100}%"></i></div></div><div class="nodes">${L.ls.map((x,i)=>{
       const o=isOpen(x),done=complete(x),st=done?(me.done[x.id]||1):0,cur=x===nx,ns=x.rev?0:nSeen(x);
@@ -1090,11 +1094,47 @@ function resAct(a){
   start(lz);
 }
 
+/* ===== 기록 옮기기 (예전 주소 → 새 주소) ===== */
+const NEWURL='https://sfsas010-debug.github.io/woorijip-japanese/';
+const ON_GH=/github\.io$/.test(location.hostname);
+async function encRec(o){let b=new TextEncoder().encode(JSON.stringify(o)),p='j';
+  try{if(window.CompressionStream){b=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());p='z'}}catch(e){}
+  let bin='';for(const x of b)bin+=String.fromCharCode(x);return p+btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+async function decRec(c){c=c.trim();const p=c[0];let t=c.slice(1).replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';
+  let b=Uint8Array.from(atob(t),ch=>ch.charCodeAt(0));
+  if(p==='z')b=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  return JSON.parse(new TextDecoder().decode(b))}
+function mergeRec(a,b){const r={...a,...b};
+  r.xp=Math.max(a.xp||0,b.xp||0);
+  const later=(a.last||'')>=(b.last||'')?a:b;r.last=later.last;r.streak=Math.max(a.last===later.last?a.streak:0,b.last===later.last?b.streak:0);
+  const dl=(a.day||'')>=(b.day||'')?a:b;r.day=dl.day;r.dayXp=Math.max(a.day===dl.day?a.dayXp||0:0,b.day===dl.day?b.dayXp||0:0);
+  const wl=(a.week||'')>=(b.week||'')?a:b;r.week=wl.week;r.weekXp=Math.max(a.week===wl.week?a.weekXp||0:0,b.week===wl.week?b.weekXp||0:0);
+  r.done={...(a.done||{})};for(const k in (b.done||{}))r.done[k]=Math.max(r.done[k]||0,b.done[k]);
+  r.seen={...(a.seen||{})};for(const k in (b.seen||{})){const x=r.seen[k],y=b.seen[k];r.seen[k]=!x||y[0]>x[0]||(y[0]===x[0]&&y[3]>x[3])?y:x}
+  r.wrong=[...new Set([...(b.wrong||[]),...(a.wrong||[])])].slice(0,40);r.nick=a.nick||b.nick||'';r.v=3;delete r.uid;return r}
+async function doImport(code){
+  try{const o=await decRec(code);if(!o||!o.me)throw 0;me=norm(mergeRec(me,o.me));save();render();
+    toast(`기록을 가져왔어요! XP ${me.xp} · 배운 단어 ${Object.keys(me.seen).length}개`);return true}
+  catch(e){toast('기록 코드를 읽지 못했어요. 다시 시도해 주세요');return false}}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-move]');if(!b)return;
+  if(mode==='loading')return toast('기록을 불러오는 중이에요. 잠시만요');
+  const data={...me};delete data.uid;const code=await encRec({v:1,me:data});
+  const url=NEWURL+'?import='+code;const out=b.parentElement.querySelector('.moveOut');
+  out.innerHTML=`<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">새 주소에서 열기</a><button class="btn alt" data-copy>코드 복사 (열기가 안 될 때)</button><p class="hint" style="margin:0">"새 주소에서 열기"를 누르면 기록이 자동으로 옮겨져요. 꼭 새 주소를 열 브라우저(크롬·삼성 인터넷·사파리)로 열어 주세요.</p>`;
+  const done=()=>{if(!me.moved){me.moved=today();save()}};
+  out.querySelector('a').addEventListener('click',()=>setTimeout(()=>{done();render()},300));
+  out.querySelector('[data-copy]').onclick=async()=>{done();try{await navigator.clipboard.writeText(code);toast('코드를 복사했어요. 새 주소 서랍의 "기록 가져오기"에 붙여 넣으세요')}catch(err){toast('복사가 안 돼요. "새 주소에서 열기"를 눌러 주세요')}};
+});
+$('#impBtn').onclick=async()=>{const c=$('#impCode').value;if(!c.trim())return;if(await doImport(c)){$('#impCode').value='';drawer(false)}};
+$('#moveCard').hidden=ON_GH;$('#impCard').hidden=!ON_GH;
+let pendingImport=null;try{const q=new URLSearchParams(location.search).get('import');if(q){pendingImport=q;history.replaceState(null,'',location.pathname)}}catch(e){}
+function afterLoad(){if(pendingImport){const c=pendingImport;pendingImport=null;doImport(c)}}
 /* ===== 시작 ===== */
 render();
 CL.use('tts').then(t=>{tts=t;voiceInfo()}).catch(()=>{});voiceInfo();
 (async()=>{
-  const timer=setTimeout(()=>{if(mode==='loading'){mode='local';loadLocal();render()}},10000);
+  const timer=setTimeout(()=>{if(mode==='loading'){mode='local';loadLocal();render();afterLoad()}},10000);
   try{
     [db,user]=await Promise.all([CL.use('db'),CL.use('user')]);
     if(!db||!user)throw 0;
@@ -1102,9 +1142,10 @@ CL.use('tts').then(t=>{tts=t;voiceInfo()}).catch(()=>{});voiceInfo();
     const snap=await ref.get();clearTimeout(timer);
     const was=mode;if(snap.exists)me=norm(snap.data());else if(was!=='local')me=DEF();
     try{const ps=await user.profiles([uid]);myName=(ps&&ps[uid]&&ps[uid].name)||''}catch(e){}
+    afterLoad();
     mode='db';if(was==='local'||(snap.exists&&(snap.data().v||0)<3))save();render();
     db.collection('players').onSnapshot(s=>{rows=s.docs.map(d=>({uid:d.id,...d.data()}));renderBoard()},()=>{});
-  }catch(e){clearTimeout(timer);if(mode==='loading'){mode='local';loadLocal();render()}}
+  }catch(e){clearTimeout(timer);if(mode==='loading'){mode='local';loadLocal();render();afterLoad()}}
 })();
 }
 </script>
